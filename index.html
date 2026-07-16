@@ -404,19 +404,32 @@ function applyZoneBoost(p,zone,label){
   p.reasons=[`得意条件: ${label}(実測ROI${zone.roi}%)`,...p.reasons].slice(0,3);
 }
 
-/* ================= 検証済みポケット(v3・狙撃手シズカ用) ================= */
+/* ================= 検証済みポケット(v4・狙撃手シズカ用) =================
+   中央5(cat:"jra")+南関8(cat:"nankan")=13ポケット。
+   南関は10年データを前半7年(学習)/後半3年(検証)に分割し両期間プラスの実測値。 */
+const NANKAN_PLACES=["浦和","船橋","大井","川崎"];
+const JRA_PLACES=["札幌","函館","福島","新潟","東京","中山","中京","京都","阪神","小倉"];
+function raceCat(place){return NANKAN_PLACES.includes(place)?"nankan":JRA_PLACES.includes(place)?"jra":"other";}
 const POCKETS=[
-  {id:"P1",tag:"RPT-Next3-2×60-100倍",roi:153.8,cond:(m,o,d)=>m.rpt_next==="3-2"&&o>=60&&o<100},
-  {id:"P2",tag:"RPT-Next1-1×20-35倍", roi:110.7,cond:(m,o,d)=>m.rpt_next==="1-1"&&o>=20&&o<35},
-  {id:"P3",tag:"RPT-Next2-1×60-100倍",roi:106.5,cond:(m,o,d)=>m.rpt_next==="2-1"&&o>=60&&o<100},
-  {id:"P4",tag:"福島ダ短距離×60-100倍",roi:121.3,cond:(m,o,d)=>m.place==="福島"&&m.course==="ダ"&&d!=null&&d<1400&&o>=60&&o<100},
-  {id:"P5",tag:"小倉芝短距離×60-100倍",roi:116.9,cond:(m,o,d)=>m.place==="小倉"&&m.course==="芝"&&d!=null&&d<1400&&o>=60&&o<100}
+  {id:"P1",cat:"jra",bet:"単勝",tag:"RPT-Next3-2×60-100倍",roi:153.8,cond:(m,o,d)=>m.rpt_next==="3-2"&&o>=60&&o<100},
+  {id:"P2",cat:"jra",bet:"単勝",tag:"RPT-Next1-1×20-35倍", roi:110.7,cond:(m,o,d)=>m.rpt_next==="1-1"&&o>=20&&o<35},
+  {id:"P3",cat:"jra",bet:"単勝",tag:"RPT-Next2-1×60-100倍",roi:106.5,cond:(m,o,d)=>m.rpt_next==="2-1"&&o>=60&&o<100},
+  {id:"P4",cat:"jra",bet:"単勝",tag:"福島ダ短距離×60-100倍",roi:121.3,cond:(m,o,d)=>m.place==="福島"&&m.course==="ダ"&&d!=null&&d<1400&&o>=60&&o<100},
+  {id:"P5",cat:"jra",bet:"単勝",tag:"小倉芝短距離×60-100倍",roi:116.9,cond:(m,o,d)=>m.place==="小倉"&&m.course==="芝"&&d!=null&&d<1400&&o>=60&&o<100},
+  {id:"N1",cat:"nankan",bet:"単勝",tag:"南関RPT-Next3-3×60-100倍",roi:208.6,cond:(m,o,d)=>m.rpt_next==="3-3"&&o>=60&&o<100},
+  {id:"N2",cat:"nankan",bet:"単勝",tag:"南関RPT-Next9-3×20-35倍",roi:164.0,cond:(m,o,d)=>m.rpt_next==="9-3"&&o>=20&&o<35},
+  {id:"N3",cat:"nankan",bet:"単勝",tag:"南関RPT-Next6-3×60-100倍",roi:151.6,cond:(m,o,d)=>m.rpt_next==="6-3"&&o>=60&&o<100},
+  {id:"N4",cat:"nankan",bet:"単勝",tag:"船橋中長距離×20-35倍",roi:144.2,cond:(m,o,d)=>m.place==="船橋"&&d!=null&&d>=1800&&o>=20&&o<35},
+  {id:"N5",cat:"nankan",bet:"単勝",tag:"南関RPT1×35-60倍",roi:140.5,cond:(m,o,d)=>String(m.rpt)==="1"&&o>=35&&o<60},
+  {id:"N6",cat:"nankan",bet:"単勝",tag:"南関RPT-Next1-2×35-60倍",roi:122.7,cond:(m,o,d)=>m.rpt_next==="1-2"&&o>=35&&o<60},
+  {id:"N7",cat:"nankan",bet:"単勝",tag:"浦和中長距離×100倍超",roi:118.9,cond:(m,o,d)=>m.place==="浦和"&&d!=null&&d>=1800&&o>=100},
+  {id:"N8",cat:"nankan",bet:"複勝",tag:"南関RPT-Next3-4×60-100倍(複勝)",roi:115.9,cond:(m,o,d)=>m.rpt_next==="3-4"&&o>=60&&o<100}
 ];
 
 /* ================= 予想家 ================= */
 const AGENTS={
   shizuka:{id:"shizuka",name:"静間シズカ",short:"シズカ",av:"🏹",role:"狙撃手(検証部門)",
-    desc:"学習7年→検証3年を生き残った5つの条件でしか撃たない。出動は週末に数回。",
+    desc:"中央と南関、学習7年→検証3年を生き残った13の検証済み条件でしか撃たない。出動は週末に数回。",
     q:{hot:["条件が来ている時は、外しても迷わない。","風向きは良い。でも撃つ理由は変わらない。"],
        norm:["条件が来るまで、私は撃たない。","見送りも仕事のうち。"],
        cold:["下振れ中。それでもポケットの外は撃たない。","検証済みの規律だけが、私の武器。"]}},
@@ -442,7 +455,50 @@ const AGENTS={
        cold:["安定型は当たるまでが長いんです、ふふ。","じっくりいきましょう。"]}}
 };
 const ORDER=["shizuka","tetsu","roman","eidos","sumire"];
-/* ================= 予想ロジック(実測分析ベース・無変更) ================= */
+/* ================= v4: 配当均等配分(予算モード) =================
+   推定オッズの逆数比で賭け金を配分し「どれが当たってもほぼ同額の払戻」にする。
+   推定オッズ: 単勝=odds / 複勝=max(1.1,1+(odds-1)*0.3) / ワイド=max(1.2,√(o1*o2)*0.5) / 馬連=max(1.5,o1*o2*0.3) */
+function estBetOdds(bet,horses){
+  const H=no=>horses.find(h=>h.horse_no===no);
+  const o1=num((H(bet.h[0])||{}).odds)||10;
+  if(bet.t==="単勝") return o1;
+  if(bet.t==="複勝") return Math.max(1.1,1+(o1-1)*0.3);
+  const o2=num((H(bet.h[1])||{}).odds)||10;
+  if(bet.t==="ワイド") return Math.max(1.2,Math.sqrt(o1*o2)*0.5);
+  if(bet.t==="馬連") return Math.max(1.5,o1*o2*0.3);
+  return o1;
+}
+/* stake_i ≒ 予算×(1/o_i)/Σ(1/o_j)。100円単位、端数は最高オッズの買い目へ。戻り値=想定払戻(最小値) */
+function allocEqual(bets,budget,oddsList){
+  if(!bets.length) return 0;
+  const ws=oddsList.map(o=>1/Math.max(1.01,o));
+  const tot=ws.reduce((a,b)=>a+b,0);
+  let stakes=ws.map(w=>Math.max(100,Math.floor(budget*w/tot/100)*100));
+  let rem=budget-stakes.reduce((a,b)=>a+b,0);
+  if(rem>0){
+    let hi=0; oddsList.forEach((o,i)=>{if(o>oddsList[hi])hi=i;});
+    stakes[hi]+=rem;
+  }else{
+    let guard=0;
+    while(rem<0&&guard++<300){
+      let j=-1,mx=100; stakes.forEach((s,k)=>{if(s>mx){mx=s;j=k;}});
+      if(j<0) break;
+      stakes[j]-=100; rem+=100;
+    }
+  }
+  bets.forEach((b,i)=>{b.stake=stakes[i];});
+  let mn=Infinity;
+  bets.forEach((b,i)=>{mn=Math.min(mn,b.stake*oddsList[i]);});
+  return Math.max(0,Math.round(mn/10)*10);
+}
+/* ロマンの妙味スコア(既存式を関数化・無変更) */
+function romanScore(h){
+  return (num(h.c_idx)||0)
+    +(num(h.tan_ev)!=null&&num(h.tan_ev)>=80&&num(h.tan_ev)<=100?15:0)
+    +(num(h.bb_rank)!=null&&num(h.bb_rank)<=5?10:0)
+    +({A:20,B:12,C:6}[ab(h)]||0);
+}
+/* ================= 予想ロジック(実測分析ベース) ================= */
 function buildPreds(race){
   const run=runners(race.horses), P={}, baba=race.baba;
   const skipAll=run.length<2;
@@ -456,12 +512,12 @@ function buildPreds(race){
     }else{
       const axis=[...cand].sort((a,b)=>crank(a)-crank(b)||num(a.odds)-num(b.odds))[0];
       const rest=run.filter(h=>h!==axis).sort((a,b)=>crank(a)-crank(b)||num(a.odds)-num(b.odds));
-      const mate=rest[0];
       const rs=[`単勝${num(axis.odds)}倍${num(axis.odds)<2?"(複勝ROI最良帯87.1%)":""}`];
       if(crank(axis)<999) rs.push(`C順位${crank(axis)}位`);
       if(ab(axis)) rs.push(`能力${ab(axis)}`);
+      /* v4: 複勝(軸)+ワイド軸1頭流し(相手2頭)=最大3点 */
       const bets=[{t:"複勝",h:[axis.horse_no],stake:600}];
-      if(mate) bets.push({t:"ワイド",h:[axis.horse_no,mate.horse_no],stake:400});
+      rest.slice(0,2).forEach(mt=>bets.push({t:"ワイド",h:[axis.horse_no,mt.horse_no],stake:200}));
       P.tetsu={conf:num(axis.odds)<2?"A":"B",reasons:rs.slice(0,3),bets};
     }
   }
@@ -472,18 +528,19 @@ function buildPreds(race){
       P.roman={skip:true,conf:"S",bets:[],note:"今日は妙味なし。穴党は退屈も仕事だ。",
         reasons:["10〜50倍×C順位13位内の候補なし"]};
     }else{
-      const score=h=>(num(h.c_idx)||0)
-        +(num(h.tan_ev)!=null&&num(h.tan_ev)>=80&&num(h.tan_ev)<=100?15:0)
-        +(num(h.bb_rank)!=null&&num(h.bb_rank)<=5?10:0)
-        +({A:20,B:12,C:6}[ab(h)]||0);
-      const ana=[...cand].sort((a,b)=>score(b)-score(a))[0];
+      const ana=[...cand].sort((a,b)=>romanScore(b)-romanScore(a))[0];
       const jiku=run.filter(h=>h!==ana).sort((a,b)=>num(a.odds)-num(b.odds))[0];
       const rs=[`単勝${num(ana.odds)}倍(10〜50倍の妙味帯)`];
       if(crank(ana)<999&&num(ana.popularity)!=null) rs.push(`C順位${crank(ana)}位で${num(ana.popularity)}番人気と乖離`);
       if(num(ana.tan_ev)!=null) rs.push(`単期待値${num(ana.tan_ev)}`);
+      /* v4: 単勝(穴)+馬連軸1頭流し(軸→穴含む相手3頭)+ワイド(軸-穴)=最大5点 */
       const bets=[{t:"単勝",h:[ana.horse_no],stake:300}];
-      if(jiku){bets.push({t:"馬連",h:[jiku.horse_no,ana.horse_no],stake:400});
-               bets.push({t:"ワイド",h:[jiku.horse_no,ana.horse_no],stake:300});}
+      if(jiku){
+        const others=run.filter(h=>h!==ana&&h!==jiku).sort((a,b)=>romanScore(b)-romanScore(a)).slice(0,2);
+        bets.push({t:"馬連",h:[jiku.horse_no,ana.horse_no],stake:200});
+        others.forEach(o2=>bets.push({t:"馬連",h:[jiku.horse_no,o2.horse_no],stake:100}));
+        bets.push({t:"ワイド",h:[jiku.horse_no,ana.horse_no],stake:300});
+      }
       P.roman={conf:crank(ana)<=6?"B":"C",reasons:rs.slice(0,3),bets};
     }
   }
@@ -530,7 +587,7 @@ function buildPreds(race){
       }else{
         ranked=[...run].sort((a,b)=>crank(a)-crank(b)||num(a.odds)-num(b.odds));
       }
-      const s1=ranked[0],s2=ranked[1];
+      const s1=ranked[0],s2=ranked[1],s3=ranked[2];
       const rs=[];
       if(num(s1.fuku_rate)!=null) rs.push(`複勝率${num(s1.fuku_rate)}%`);
       if(num(s1.ren_rate)!=null) rs.push(`連対率${num(s1.ren_rate)}%`);
@@ -544,30 +601,42 @@ function buildPreds(race){
       }else if(baba!=="良"&&baba!=="—"){
         rs.push(`${baba}:実績重視`);
       }
+      /* v4: 複勝(1位)+ワイドBOX上位3頭=最大4点 */
       const bets=[{t:"複勝",h:[s1.horse_no],stake:500}];
-      if(s2) bets.push({t:"ワイド",h:[s1.horse_no,s2.horse_no],stake:500});
+      if(s2) bets.push({t:"ワイド",h:[s1.horse_no,s2.horse_no],stake:300});
+      if(s3){
+        bets.push({t:"ワイド",h:[s1.horse_no,s3.horse_no],stake:100});
+        bets.push({t:"ワイド",h:[s2.horse_no,s3.horse_no],stake:100});
+      }
       P.sumire={conf,reasons:rs.slice(0,3),bets};
     }
   }
-  /* --- シズカ(狙撃手・検証部門 v3) --- */
+  /* --- シズカ(狙撃手・検証部門 v4: 中央5+南関8=13ポケット) --- */
   {
     const m=race.meta||{}, d=num(m.distance);
-    const hits=[];
-    for(const h of run){
-      const o=num(h.odds);
-      const pk=POCKETS.find(p=>p.cond(m,o,d));
-      if(pk) hits.push({h,pk});
-    }
-    if(!hits.length){
-      P.shizuka={skip:true,conf:"S",bets:[],note:"検証済みポケット非該当。私は撃たない。",
-        reasons:["5ポケットいずれも条件不一致"]};
+    const cat=raceCat(m.place);
+    if(cat==="other"){
+      P.shizuka={skip:true,conf:"S",bets:[],note:"検証済みポケットは中央・南関のみ。他の地方では撃たない。",
+        reasons:["南関以外の地方は検証対象外"]};
     }else{
-      const sel=[...hits].sort((a,b)=>crank(a.h)-crank(b.h)).slice(0,3);
-      const stakes=sel.length===1?[1000]:sel.length===2?[500,500]:[400,300,300];
-      const bets=sel.map((x,i)=>({t:"単勝",h:[x.h.horse_no],stake:stakes[i]}));
-      P.shizuka={conf:"A",
-        reasons:[`${sel[0].pk.tag}(検証ROI${sel[0].pk.roi}%)`,"学習7年→検証3年を通過した条件",`該当${hits.length}頭`],
-        bets};
+      const pks=POCKETS.filter(p=>p.cat===cat);
+      const hits=[];
+      for(const h of run){
+        const o=num(h.odds);
+        const pk=pks.find(p=>p.cond(m,o,d));
+        if(pk) hits.push({h,pk});
+      }
+      if(!hits.length){
+        P.shizuka={skip:true,conf:"S",bets:[],note:"検証済みポケット非該当。私は撃たない。",
+          reasons:[(cat==="nankan"?"南関8":"中央5")+"ポケットいずれも条件不一致"]};
+      }else{
+        const sel=[...hits].sort((a,b)=>crank(a.h)-crank(b.h)).slice(0,3);
+        const stakes=sel.length===1?[1000]:sel.length===2?[500,500]:[400,300,300];
+        const bets=sel.map((x,i)=>({t:x.pk.bet||"単勝",h:[x.h.horse_no],stake:stakes[i]}));
+        P.shizuka={conf:"A",
+          reasons:[`${sel[0].pk.tag}(検証ROI${sel[0].pk.roi}%)`,"学習7年→検証3年を通過した条件",`該当${hits.length}頭`],
+          bets};
+      }
     }
   }
   /* --- v2: 得意条件ブースト(テツ・ロマン) --- */
@@ -577,6 +646,14 @@ function buildPreds(race){
     if(tz) applyZoneBoost(P.tetsu,tz,`${m.place}${m.course}`);
     const rz=ROMAN_ZONES.find(z=>z.place===m.place&&z.course===m.course&&z.dist===db);
     if(rz) applyZoneBoost(P.roman,rz,`${m.place}${m.course}${db}`);
+  }
+  /* --- v4: 1000円を配当均等配分(どれが的中でもほぼ同額の払戻) --- */
+  for(const id of ORDER){
+    const p=P[id];
+    if(p&&!p.skip&&p.bets&&p.bets.length){
+      const ol=p.bets.map(b=>estBetOdds(b,race.horses));
+      p.expPay=allocEqual(p.bets,1000,ol);
+    }
   }
   return P;
 }
@@ -619,7 +696,7 @@ let S=null;
 const LSKEY="umaoffice_game";
 function freshState(){
   const ag={}; ORDER.forEach(id=>ag[id]={inv:0,ret:0,hits:0,betRaces:0,races:0,form:[],recent:[]});
-  return {agents:ag,user:{picks:0,hits:0,inv:0,ret:0},hist:[]};
+  return {agents:ag,user:{picks:0,hits:0,inv:0,ret:0},hist:[],live_pending:[],live_done:[]};
 }
 function save(){try{localStorage.setItem(LSKEY,JSON.stringify(S));}catch(e){}}
 function load(){
@@ -631,6 +708,8 @@ function load(){
         &&ORDER.every(id=>{const a=s.agents[id];return a==null||(typeof a.inv==="number"&&Array.isArray(a.form)&&Array.isArray(a.recent));});
       if(ok){
         ORDER.forEach(id=>{if(!s.agents[id])s.agents[id]={inv:0,ret:0,hits:0,betRaces:0,races:0,form:[],recent:[]};});
+        if(!Array.isArray(s.live_pending)) s.live_pending=[];
+        if(!Array.isArray(s.live_done)) s.live_done=[];
         S=s;return;
       }
     }
@@ -641,17 +720,59 @@ function load(){
 /* レースセッション(メモリのみ・リロードで再取得) */
 const R={view:"filter",cls:null,yearFrom:2022,list:[],cur:null,busy:null,err:null,retry:null};
 
+/* v4: パワプロ風5段階調子(直近5戦ROI+連続的中/不的中) */
 function mood(id){
   const a=S.agents[id], rc=a.recent.slice(-5).filter(r=>r.inv>0);
-  if(rc.length<2) return "norm";
+  if(rc.length<2) return "futsu";
   const roi=rc.reduce((s,r)=>s+r.ret,0)/rc.reduce((s,r)=>s+r.inv,0);
-  const last3=rc.slice(-3);
-  if(roi>=1.3||(last3.length===3&&last3.every(r=>r.ret>0))) return "hot";
-  if(roi<0.4&&rc.slice(-4).every(r=>r.ret===0)) return "cold";
-  return "norm";
+  const l4=rc.slice(-4);
+  const hit4=l4.length===4&&l4.every(r=>r.ret>0);
+  const miss4=l4.length===4&&l4.every(r=>r.ret===0);
+  if(roi>=1.5||hit4) return "zekkou";
+  if(roi>=1.05) return "koucho";
+  if(roi<0.25&&miss4) return "zeku";
+  if(roi<0.55) return "fucho";
+  return "futsu";
 }
-const MOOD_ICON={hot:"🔥",norm:"😐",cold:"🌧️"};
-const MOOD_LABEL={hot:"絶好調",norm:"平常運転",cold:"不調"};
+const MOODS={
+  zekkou:{label:"絶好調",q:"hot", col:"#e8489b"},
+  koucho:{label:"好調",  q:"hot", col:"#f08a2e"},
+  futsu: {label:"普通",  q:"norm",col:"#f2d94e"},
+  fucho: {label:"不調",  q:"cold",col:"#79c3e6"},
+  zeku:  {label:"絶不調",q:"cold",col:"#8a5fb0"}
+};
+const MOOD_LABEL={zekkou:"絶好調",koucho:"好調",futsu:"普通",fucho:"不調",zeku:"絶不調"};
+function moodQ(A,m){return A.q[(MOODS[m]||MOODS.futsu).q]||A.q.norm;}
+/* 12×12ドット顔(box-shadowピクセルアート・丸顔+眉/口差分) */
+const MOOD_FACE={
+  zekkou:[ /* (≧▽≦) 満面笑顔 */
+    "...kkkkkk...","..kffffffk..",".kffffffffk.",".kkffffffkk.",
+    "kffkffffkffk","kffffffffffk","kffkkkkkkffk","kfffkkkkfffk",
+    ".kffffffffk.",".kffffffffk.","..kffffffk..","...kkkkkk..."],
+  koucho:[ /* 笑顔 */
+    "...kkkkkk...","..kffffffk..",".kffffffffk.",".kffffffffk.",
+    "kffkffffkffk","kffffffffffk","kffffffffffk","kffkffffkffk",
+    ".kffkkkkffk.",".kffffffffk.","..kffffffk..","...kkkkkk..."],
+  futsu:[ /* 真顔 */
+    "...kkkkkk...","..kffffffk..",".kffffffffk.",".kffffffffk.",
+    "kffkffffkffk","kffffffffffk","kffffffffffk","kffffffffffk",
+    ".kffkkkkffk.",".kffffffffk.","..kffffffk..","...kkkkkk..."],
+  fucho:[ /* 困り顔 */
+    "...kkkkkk...","..kffffffk..",".kfkffffkfk.",".kkffffffkk.",
+    "kffffffffffk","kffkffffkffk","kffffffffffk",".kffkkkkffk.",
+    ".kfkffffkfk.",".kffffffffk.","..kffffffk..","...kkkkkk..."],
+  zeku:[ /* 落ち込み顔 */
+    "...kkkkkk...","..kffffffk..",".kffkffkffk.",".kffffffffk.",
+    "kffffffffffk","kfkkffffkkfk","kffffffffffk",".kffkkkkffk.",
+    ".kfkffffkfk.",".kffffffffk.","..kffffffk..","...kkkkkk..."]
+};
+function moodFaceHTML(m){
+  const face=MOOD_FACE[m]||MOOD_FACE.futsu, col=(MOODS[m]||MOODS.futsu).col;
+  const pal={f:col,k:"#3a2418"};
+  const px=[];
+  face.forEach((row,y)=>{for(let x=0;x<row.length;x++){const c=pal[row[x]];if(c)px.push(x+"px "+y+"px 0 "+c);}});
+  return '<span class="mface" title="'+MOOD_LABEL[m]+'"><i style="box-shadow:'+px.join(",")+'"></i></span>';
+}
 /* ================= サウンド(矩形波・ユーザー操作後に初期化) ================= */
 const MUTE_KEY="umaoffice_game_mute";
 let AC=null, muted=(function(){try{return localStorage.getItem(MUTE_KEY)==="1";}catch(e){return false;}})();
@@ -746,12 +867,23 @@ document.head.insertAdjacentHTML("beforeend",'<style>'
  +'.phorse .spr .px{width:4px;height:4px;}'
  +'.phorse .spr .f1,.phorse .spr .f2{animation-duration:.3s;}'
  +'.pchar2{position:relative;width:30px;height:36px;margin:0 auto 2px;}'
+ +'.mface{display:inline-block;position:relative;width:12px;height:12px;line-height:0;vertical-align:middle;}'
+ +'.mface i{position:absolute;left:0;top:0;width:1px;height:1px;background:transparent;display:block;}'
+ +'.avatar .mood{line-height:0;padding:1px 2px;}'
+ +'input.pxin{font-family:inherit;font-size:14px;padding:6px 8px;border:2px solid var(--brown);border-radius:2px;background:var(--paper);color:var(--text);width:100%;}'
+ +'details.planbox{border:2px solid var(--line);border-radius:2px;background:var(--paper);padding:0 9px;margin-top:8px;}'
+ +'details.planbox summary{cursor:pointer;font-size:12.5px;padding:8px 0;font-weight:700;}'
+ +'details.planbox .pitem{margin:4px 0 12px;border-top:2px dashed var(--line);padding-top:6px;}'
  +'</style>');
 
 /* ================= 描画: オフィス(ピクセル事務所) ================= */
 const DESKS={shizuka:{x:14,y:96},tetsu:{x:110,y:96},roman:{x:206,y:96},eidos:{x:62,y:152},sumire:{x:158,y:152}};
-const FX_HOT="0 0 0 #f5b32f,3px 0 0 #e0641e,-3px 0 0 #e0641e,0 -3px 0 #f2d94e";
-const FX_COLD="0 0 0 #9aa4ad,3px 0 0 #9aa4ad,-3px 0 0 #b8c0c8,0 3px 0 #6db3d9,-3px 6px 0 #6db3d9";
+/* v4: 5段階頭上エフェクト(絶好調=炎+キラ/好調=キラ/不調=汗/絶不調=雨雲+渦) */
+const FX_ZEKKOU="0 0 0 #f5b32f,3px 0 0 #e0641e,-3px 0 0 #e0641e,0 -3px 0 #f2d94e,7px -4px 0 #fff2a8,-7px -6px 0 #f2d94e,9px -9px 0 #fff2a8";
+const FX_KIRA="0 0 0 #f2d94e,3px -3px 0 #fff2a8,-4px 2px 0 #f2d94e,6px 2px 0 #fff2a8";
+const FX_ASE="0 0 0 #6db3d9,2px 3px 0 #9fd8ee,-1px 6px 0 #6db3d9";
+const FX_ZEKU="0 0 0 #9aa4ad,3px 0 0 #9aa4ad,-3px 0 0 #b8c0c8,0 3px 0 #6db3d9,-3px 6px 0 #6db3d9,7px 1px 0 #8a5fb0,9px 3px 0 #8a5fb0,7px 5px 0 #8a5fb0,5px 3px 0 #8a5fb0";
+const FX_MAP={zekkou:["hot",FX_ZEKKOU],koucho:["hot",FX_KIRA],fucho:["cold",FX_ASE],zeku:["cold",FX_ZEKU]};
 function officeRoomHTML(){
   let h='<div id="office-room">'
     +'<div class="wall"></div><div class="window"></div>'
@@ -761,9 +893,8 @@ function officeRoomHTML(){
     h+='<div class="desk" style="left:'+(d.x-4)+'px;top:'+(d.y+30)+'px;"></div>';
   }
   for(const id of ORDER){
-    const d=DESKS[id], m=mood(id);
-    const fx=m==="hot"?'<i class="fx hot" style="box-shadow:'+FX_HOT+'"></i>'
-           :m==="cold"?'<i class="fx cold" style="box-shadow:'+FX_COLD+'"></i>':"";
+    const d=DESKS[id], m=mood(id), fm=FX_MAP[m];
+    const fx=fm?'<i class="fx '+fm[0]+'" style="box-shadow:'+fm[1]+'"></i>':"";
     h+='<div class="pchar" id="pc-'+id+'" style="left:'+d.x+'px;top:'+d.y+'px;" onclick="tapChar(event,\''+id+'\')">'
       +sprHTML(id,3)+fx+'<span class="tag">'+AGENTS[id].short+'</span></div>';
   }
@@ -773,10 +904,10 @@ function officeRoomHTML(){
 window.tapChar=function(ev,id){
   ev.stopPropagation();
   const A=AGENTS[id], a=S.agents[id], m=mood(id);
-  const qs=A.q[m], quote=qs[a.races%qs.length];
+  const qs=moodQ(A,m), quote=qs[a.races%qs.length];
   const form=a.form.slice(-6).map(f=>f==="o"?"●":f==="s"?"−":"○").join("")||"実績なし";
   const bub=$("#bubble"); if(!bub) return;
-  bub.innerHTML='<span class="bnm">'+A.short+'</span> <span class="muted">'+MOOD_LABEL[m]+'</span><br>「'+esc(quote)+'」'
+  bub.innerHTML='<span class="bnm">'+A.short+'</span> '+moodFaceHTML(m)+' <span class="muted">'+MOOD_LABEL[m]+'</span><br>「'+esc(quote)+'」'
     +'<div class="bst">回収率 '+roiStr(a.inv,a.ret)+' ／ 的中率 '+(a.betRaces?Math.round(a.hits/a.betRaces*100)+"%":"—")
     +'<br>フォーム '+form+'</div>';
   const el=document.getElementById("pc-"+id);
@@ -804,18 +935,21 @@ setInterval(()=>{
 },2600);
 
 function renderOffice(){
-  let h='<div class="ribbon sky">🏢 うま予想事務所</div>'+officeRoomHTML();
+  const pn=(S.live_pending||[]).length;
+  let h='<div class="ribbon sky">🏢 うま予想事務所</div>'
+    +'<div class="muted" style="margin:-4px 2px 8px;">🔎 LIVE答え合わせ: 未確定 '+pn+'レース'+(pn?"(結果確定後に自動反映)":"")+'</div>'
+    +officeRoomHTML();
   h+='<div class="muted" style="margin:-6px 2px 12px;">▲ キャラをタップするとひとこと&成績が見られます</div>';
   for(const id of ORDER){
     const A=AGENTS[id], a=S.agents[id], m=mood(id);
-    const qs=A.q[m]; const quote=qs[a.races%qs.length];
+    const qs=moodQ(A,m); const quote=qs[a.races%qs.length];
     const form=a.form.slice(-6).map(f=>f==="o"?'<span class="o">●</span>':f==="s"?'<span class="s">−</span>':'<span class="x">○</span>').join("")||'<span class="x">まだ実績なし</span>';
     const roi=a.inv?a.ret/a.inv:0;
     h+='<div class="card fade"><div class="agent">'
-      +'<div class="avatar">'+A.av+'<span class="mood">'+MOOD_ICON[m]+'</span></div>'
+      +'<div class="avatar">'+A.av+'<span class="mood">'+moodFaceHTML(m)+'</span></div>'
       +'<div class="info">'
       +'<div><span class="nm">'+A.name+'</span><span class="role">'+A.role+' ／ '+MOOD_LABEL[m]+(id==="shizuka"?"":" ／ シミュレーション部門")+'</span></div>'
-      +(id==="shizuka"?'<div style="margin-top:4px;"><span class="chip" style="border-color:#b07708;color:#b07708;font-weight:700;">★ 検証部門 — 検証期間実測ROI118%</span></div>':"")
+      +(id==="shizuka"?'<div style="margin-top:4px;"><span class="chip" style="border-color:#b07708;color:#b07708;font-weight:700;">★ 検証部門 — 中央5+南関8=13ポケット(検証期間実測プラス)</span></div>':"")
       +'<div class="muted" style="margin-top:2px;">'+A.desc+'</div>'
       +'<div class="statline">'
       +'<span>回収率 <b class="'+(roi>=1?"roi-plus":"roi-minus")+'">'+roiStr(a.inv,a.ret)+'</b></span>'
@@ -904,10 +1038,11 @@ function renderDetail(){
       const total=p.bets.reduce((s,b)=>s+b.stake,0);
       body='<div class="reasons">'+p.reasons.map(r=>'<span class="chip acc">'+esc(r)+'</span>').join("")+'</div>'
         +'<table class="bets">'+p.bets.map(b=>'<tr><td class="tt">'+b.t+'</td><td>'+b.h.map(nameOf).join(" − ")+'</td><td>'+yen(b.stake)+'</td></tr>').join("")+'</table>'
-        +'<div class="total"><span>投資合計 '+yen(total)+'</span><span>点数 '+p.bets.length+'点</span></div>';
+        +'<div class="total"><span>投資合計 '+yen(total)+'</span><span>点数 '+p.bets.length+'点</span></div>'
+        +(p.expPay?'<div class="muted" style="margin-top:3px;">💰 想定払戻: 約'+yen(p.expPay)+'(どれが的中でも・配当均等配分)</div>':"");
     }
     h+='<div class="pred '+(picked?"picked":"")+'" onclick="'+(race.done?"":"pickAgent('"+id+"')")+'">'
-      +'<div class="hd"><div class="avatar">'+A.av+'<span class="mood">'+MOOD_ICON[mo]+'</span></div>'
+      +'<div class="hd"><div class="avatar">'+A.av+'<span class="mood">'+moodFaceHTML(mo)+'</span></div>'
       +'<div><div class="nm">'+A.name+'</div><div class="muted">'+A.role+'</div></div>'
       +'<span class="conf '+p.conf+'">'+(p.skip?"見送り":(id==="shizuka"?"検証済":"自信 "+p.conf))+'</span></div>'
       +body+'<div class="pickmark">★ この予想で勝負中</div></div>';
@@ -1066,9 +1201,10 @@ function renderStats(){
     +'<span>収支 <b class="'+(ud>=0?"roi-plus":"")+'">'+(ud>=0?"+":"")+ud.toLocaleString("ja-JP")+'円</b></span>'
     +'<span>回収率 <b>'+roiStr(u.inv,u.ret)+'</b></span></div></div>';
   h+='<div class="card"><h3>🗒️ 検証履歴</h3>'+(S.hist.slice(-10).reverse().map(x=>
-    '<div class="hist"><b>'+esc(x.d)+' '+esc(x.pl)+x.no+'R</b> '+esc(x.name)+' → 勝ち馬 <b>'+esc(x.winner)+'</b>'
+    '<div class="hist">'+(x.live?'<b style="color:var(--pink);">[LIVE]</b> ':"")+'<b>'+esc(x.d)+' '+esc(x.pl)+x.no+'R</b> '+esc(x.name)+' → 勝ち馬 <b>'+esc(x.winner)+'</b>'
     +(x.pick?' ／ 指名:'+AGENTS[x.pick].short+(x.pickSkip?" −":(x.pickHit?" ●":" ○")):"")
     +(x.approx?" ※近似":"")+'</div>').join("")||'<div class="muted">まだ結果がありません</div>')+'</div>';
+  h+='<button class="btn ghost" onclick="checkLivePending()">🔄 答え合わせ(LIVE未確定 '+((S.live_pending||[]).length)+'件)</button>';
   h+='<button class="btn ghost" onclick="resetAll()">成績をリセットして最初から</button>';
   h+='<div class="notice">過去の実レースと実配当によるシミュレーション。馬券購入は行いません。一部券種は近似配当。<br>データ:JRA過去10年・約48万行(Supabase)。予想は実測分析に基づくルールベースで、将来の結果を保証するものではありません。<br>検証部門=学習/検証分割で過去実測ROI100%超を確認した条件のみ購入。将来の的中・利益を保証するものではありません。</div>';
   $("#scr-stats").innerHTML=h;
@@ -1241,6 +1377,10 @@ window.openLiveRace=async function(i){
     const rows=await restGet("upcoming_horses?race_id=eq."+encodeURIComponent(r.race_id)+"&order=horse_no.asc");
     if(!Array.isArray(rows)||!rows.length) throw new Error("出馬表データが空です");
     L.cur=buildLiveRace(r,rows);
+    /* v4: 既存スナップショットの指名を復元し、予想スナップショットを保存 */
+    const prev=(S.live_pending||[]).find(x=>x.race_id===r.race_id);
+    if(prev&&prev.pick) L.cur.pick=prev.pick;
+    saveLiveSnapshot(L.cur);
     L.busy=null; L.view="detail"; renderLive(); window.scrollTo(0,0);
   }catch(e){
     L.busy=null; L.err=e.message||"不明なエラー"; L.retry=()=>window.openLiveRace(i); renderLive();
@@ -1275,11 +1415,253 @@ function buildLiveRace(r,rows){
         reasons:["全馬オッズ未取得"]};
     });
   }
-  if(!race.isJRA){
-    race.preds.shizuka={skip:true,conf:"S",bets:[],note:"検証済みポケットは中央データのみ。地方では撃たない。",
-      reasons:["地方競馬は検証対象外"]};
+  if(raceCat(meta.place)==="other"){
+    /* シズカ: 南関以外の地方では常に見送り(検証済みポケットは中央・南関のみ) */
+    race.preds.shizuka={skip:true,conf:"S",bets:[],note:"検証済みポケットは中央・南関のみ。他の地方では撃たない。",
+      reasons:["南関以外の地方は検証対象外"]};
   }
   return race;
+}
+
+/* ================= v4: LIVE答え合わせ(予想スナップショット→結果確定で成績反映) ================= */
+function saveLiveSnapshot(race){
+  if(!race||!race.race_id) return;
+  if((S.live_done||[]).includes(race.race_id)) return; /* 精算済みは再登録しない */
+  const anyBet=ORDER.some(id=>race.preds[id]&&!race.preds[id].skip&&race.preds[id].bets.length);
+  if(!anyBet) return; /* 全員見送り(オッズ未取得等)は精算対象なし */
+  const snap={race_id:race.race_id,d:race.meta.race_date,pl:race.meta.place,no:race.meta.race_no,
+    name:race.meta.race_name,post:race.meta.post_time||null,pick:race.pick||null,savedAt:Date.now(),
+    horses:race.horses.map(h=>({no:h.horse_no,odds:num(h.odds)})),preds:{}};
+  ORDER.forEach(id=>{
+    const p=race.preds[id]||{skip:true};
+    snap.preds[id]=p.skip?{skip:true}:{skip:false,bets:p.bets.map(b=>({t:b.t,h:b.h.slice(),stake:b.stake}))};
+  });
+  const i=(S.live_pending||[]).findIndex(x=>x.race_id===race.race_id);
+  if(i>=0) S.live_pending[i]=snap; else S.live_pending.push(snap);
+  S.live_pending=S.live_pending.slice(-40);
+  save();
+}
+window.pickLiveAgent=function(id){
+  const race=L.cur; if(!race||!race.race_id) return;
+  if((S.live_done||[]).includes(race.race_id)) return;
+  race.pick=race.pick===id?null:id;
+  const s=(S.live_pending||[]).find(x=>x.race_id===race.race_id);
+  if(s){s.pick=race.pick||null; save();}
+  renderLive();
+};
+const gval=(r,ks)=>{for(const k of ks){if(r&&r[k]!=null&&r[k]!=="")return r[k];}return null;};
+/* nk_results+nk_payoutsからsettleBet互換のraceオブジェクトを組み立てて精算 */
+function settleLiveSnap(snap,results,payouts){
+  const normC=c=>String(c==null?"":c).split(/[^0-9]+/).filter(Boolean).map(Number).sort((a,b)=>a-b).join("-");
+  const byNo={};
+  results.forEach(r=>{
+    const no=num(gval(r,["horse_no","umaban","horse_number"])); if(no==null) return;
+    byNo[no]={horse_no:no,horse_name:String(gval(r,["horse_name","name"])||""),
+      finish_pos:num(gval(r,["finish_pos","finish","rank"])),popularity:num(r.popularity),
+      odds:num(gval(r,["odds","win_odds"])),tan_pay:null,fuku_pay:null};
+  });
+  (snap.horses||[]).forEach(h=>{
+    if(!byNo[h.no]) byNo[h.no]={horse_no:h.no,horse_name:"",finish_pos:null,popularity:null,odds:h.odds,tan_pay:null,fuku_pay:null};
+    else if(byNo[h.no].odds==null) byNo[h.no].odds=h.odds;
+  });
+  const horses=Object.values(byNo);
+  const pays=(payouts||[]).map(p=>({bet_type:p.bet_type,combination:normC(p.combination),payout:num(gval(p,["payout","pay","money"]))}))
+    .filter(p=>p.bet_type&&p.payout!=null&&p.payout>0);
+  pays.filter(p=>p.bet_type==="単勝").forEach(p=>{const h=byNo[Number(p.combination)]; if(h)h.tan_pay=p.payout;});
+  pays.filter(p=>p.bet_type==="複勝").forEach(p=>{const h=byNo[Number(p.combination)]; if(h)h.fuku_pay=p.payout;});
+  let approxBase=false;
+  if(!pays.length){
+    /* 配当未収集: 着順+オッズで近似(既存近似式と同系) */
+    approxBase=true;
+    horses.forEach(h=>{
+      const o=num(h.odds), fp=num(h.finish_pos);
+      if(o==null||fp==null) return;
+      if(fp===1) h.tan_pay=Math.round(o*100);
+      if(fp<=3) h.fuku_pay=Math.round(Math.max(1.1,1+(o-1)*0.3)*100);
+    });
+  }
+  const race={horses,payouts:pays};
+  const resAgents={};
+  for(const id of ORDER){
+    const p=(snap.preds||{})[id]||{skip:true}, a=S.agents[id];
+    a.races++;
+    if(p.skip||!p.bets||!p.bets.length){
+      resAgents[id]={skip:true,inv:0,ret:0};
+      a.form.push("s"); a.recent.push({inv:0,ret:0});
+    }else{
+      let inv=0,ret=0,approx=approxBase;
+      for(const b of p.bets){
+        inv+=b.stake;
+        const r=settleBet(b,race);
+        ret+=r.ret; if(r.approx&&r.ret>0) approx=true;
+      }
+      a.inv+=inv; a.ret+=ret; a.betRaces++;
+      if(ret>0) a.hits++;
+      a.form.push(ret>0?"o":"x"); a.recent.push({inv,ret});
+      resAgents[id]={skip:false,inv,ret,approx:approx&&ret>0};
+    }
+    a.form=a.form.slice(-10); a.recent=a.recent.slice(-8);
+  }
+  if(snap.pick&&resAgents[snap.pick]&&!resAgents[snap.pick].skip){
+    const r=resAgents[snap.pick];
+    S.user.picks++; S.user.inv+=r.inv; S.user.ret+=r.ret;
+    if(r.ret>0) S.user.hits++;
+  }
+  const win=horses.find(h=>num(h.finish_pos)===1);
+  S.hist.push({d:snap.d,pl:snap.pl,no:snap.no,name:snap.name,
+    winner:win?(win.horse_name||("馬番"+win.horse_no)):"—",
+    pick:snap.pick||null,
+    pickHit:snap.pick?resAgents[snap.pick].ret>0:false,
+    pickSkip:snap.pick?!!resAgents[snap.pick].skip:false,
+    approx:ORDER.some(id=>resAgents[id].approx),live:true});
+  S.hist=S.hist.slice(-30);
+  S.live_done=(S.live_done||[]).concat([snap.race_id]).slice(-100);
+  return resAgents;
+}
+let liveChecking=false;
+window.checkLivePending=async function(){
+  if(liveChecking) return;
+  if(!S.live_pending||!S.live_pending.length) return;
+  liveChecking=true;
+  let settled=0, userHit=false;
+  for(const snap of S.live_pending.slice()){
+    try{
+      const results=await restGet("nk_results?race_id=eq."+encodeURIComponent(snap.race_id)+"&order=finish_pos.asc");
+      if(!Array.isArray(results)||!results.some(r=>num(gval(r,["finish_pos","finish","rank"]))===1)) continue; /* 結果未着 */
+      let payouts=[];
+      try{payouts=await restGet("nk_payouts?race_id=eq."+encodeURIComponent(snap.race_id));}catch(e){payouts=[];}
+      const res=settleLiveSnap(snap,results,payouts);
+      S.live_pending=S.live_pending.filter(x=>x.race_id!==snap.race_id);
+      settled++;
+      if(snap.pick&&res[snap.pick]&&!res[snap.pick].skip&&res[snap.pick].ret>0) userHit=true;
+    }catch(e){break;/* 通信失敗: 次回に持ち越し */}
+  }
+  liveChecking=false;
+  if(settled){
+    save(); renderAll();
+    if(!L.busy) renderLive();
+    if(userHit){sWin(); showBurst();}
+  }
+};
+
+/* ================= v4: 今日の作戦書(予算モード・配当均等型) ================= */
+const PLAN={busy:false,budget:5000,status:"",result:null,cache:{}};
+function planMetric(id,race){
+  const p=race.preds[id];
+  if(!p||p.skip||!p.bets.length) return null;
+  const H=no=>race.horses.find(h=>h.horse_no===no);
+  if(id==="shizuka") return 1; /* ポケット該当レース全部 */
+  if(id==="tetsu"){const h=H(p.bets[0].h[0]); const o=num(h&&h.odds); return o==null?null:-o;} /* 軸が堅いほど上 */
+  if(id==="roman"){const tb=p.bets.find(b=>b.t==="単勝"); const h=tb&&H(tb.h[0]); return h?romanScore(h):null;} /* 妙味スコア */
+  if(id==="eidos"){
+    const h=H(p.bets[0].h[0]); if(!h) return null;
+    const c=gridCell(h);
+    return c?num(c.roi):(num(h.tan_ev)!=null?100-Math.abs(num(h.tan_ev)-95):0); /* グリッドROI */
+  }
+  if(id==="sumire"){const h=H(p.bets[0].h[0]); return h?((num(h.fuku_rate)||0)*0.7+(num(h.ren_rate)||0)*0.3-crank(h)*0.01):null;} /* 安定スコア */
+  return null;
+}
+function planStatus(msg){
+  PLAN.status=msg;
+  const st=document.getElementById("planstatus");
+  if(st) st.textContent=msg;
+}
+window.buildPlan=async function(){
+  if(PLAN.busy) return;
+  const inp=document.getElementById("planbudget");
+  let budget=num(inp&&inp.value);
+  budget=budget==null?5000:Math.round(budget/100)*100;
+  if(budget<500) budget=500;
+  if(budget>1000000) budget=1000000;
+  PLAN.budget=budget; PLAN.result=null; PLAN.busy=true; PLAN.status="準備中…";
+  renderLive();
+  try{
+    if(!L.loaded) await window.loadLive();
+    if(!L.loaded) throw new Error("出馬表の取得に失敗しました");
+    const today=todayStr();
+    const races=L.races.filter(r=>r.race_date===today);
+    if(!races.length){PLAN.result={empty:"本日のレースがありません(出馬表は前日19時頃公開)"}; PLAN.busy=false; renderLive(); return;}
+    const withOdds=races.filter(r=>L.oddsSet.has(r.race_id));
+    let skipped=races.length-withOdds.length;
+    const built=[];
+    for(let i=0;i<withOdds.length;i++){
+      const r=withOdds[i];
+      planStatus("出馬表を取得中… "+(i+1)+"/"+withOdds.length+"("+r.place+r.race_no+"R)");
+      let rows=PLAN.cache[r.race_id];
+      if(!rows){
+        try{
+          rows=await restGet("upcoming_horses?race_id=eq."+encodeURIComponent(r.race_id)+"&order=horse_no.asc");
+          PLAN.cache[r.race_id]=rows;
+        }catch(e){continue;}
+      }
+      if(!Array.isArray(rows)||!rows.length) continue;
+      const race=buildLiveRace(r,rows);
+      if(race.noOdds){skipped++; continue;}
+      built.push(race);
+    }
+    planStatus("作戦書を作成中…");
+    const agents={};
+    for(const id of ORDER){
+      const cands=built.map(race=>({race,m:planMetric(id,race)})).filter(x=>x.m!=null);
+      cands.sort((a,b)=>b.m-a.m);
+      const sel=id==="shizuka"?cands:cands.slice(0,3); /* 熱いレース最大3(シズカは該当全部) */
+      const items=[], allBets=[], allOdds=[];
+      sel.forEach(x=>{
+        const race=x.race;
+        const nameOf=n=>{const hh=race.horses.find(y=>y.horse_no===n);return n+" "+(hh?hh.horse_name:"?");};
+        const bets=race.preds[id].bets.map(b=>({t:b.t,h:b.h.slice(),stake:0,label:b.h.map(nameOf).join(" − ")}));
+        const odds=bets.map(b=>estBetOdds(b,race.horses));
+        items.push({title:race.meta.place+race.meta.race_no+"R "+race.meta.race_name,
+          time:hm(race.meta.post_time)||"—",bets});
+        allBets.push(...bets); allOdds.push(...odds);
+      });
+      const exp=allBets.length?allocEqual(allBets,budget,allOdds):0;
+      agents[id]={items,exp,nBets:allBets.length,
+        inv:allBets.reduce((s,b)=>s+b.stake,0)};
+    }
+    PLAN.result={budget,agents,total:races.length,builtCount:built.length,skipped,day:today};
+  }catch(e){
+    PLAN.result={error:e.message||"不明なエラー"};
+  }
+  PLAN.busy=false;
+  renderLive();
+};
+function renderPlanCard(){
+  let h='<div class="card fade"><h3>📋 今日の作戦書(予算モード・配当均等型)</h3>'
+    +'<div class="muted">予算を「どれが当たってもほぼ同額の払戻」になるよう推定オッズの逆数比で配分。各予想家が本日の熱いレースを選びます(見るだけ・精算対象外)。予算は予想家ごとに全額を想定(比較して1人選ぶ使い方)。</div>'
+    +'<div style="display:flex;gap:8px;align-items:center;margin-top:8px;"><span style="white-space:nowrap;">予算</span>'
+    +'<input type="number" class="pxin" id="planbudget" value="'+PLAN.budget+'" step="100" min="500" inputmode="numeric"><span>円</span></div>'
+    +'<button class="btn go" onclick="buildPlan()"'+(PLAN.busy?" disabled":"")+'>🧾 本日の作戦を組む</button>'
+    +(PLAN.busy?'<div class="muted" id="planstatus" style="margin-top:8px;">'+esc(PLAN.status)+'</div>':"");
+  const res=PLAN.result;
+  if(res&&!PLAN.busy){
+    if(res.error){
+      h+='<div class="errbox" style="margin-top:10px;">⚠️ '+esc(res.error)+'</div>';
+    }else if(res.empty){
+      h+='<div class="muted" style="margin-top:10px;">'+esc(res.empty)+'</div>';
+    }else{
+      h+='<div class="muted" style="margin-top:10px;">📅 '+esc(res.day)+' ／ 本日'+res.total+'レース中 オッズ取得済み'+res.builtCount+'件を検討'
+        +(res.skipped?'(オッズ未取得'+res.skipped+'件は対象外)':"")+' ／ 予算'+yen(res.budget)+'</div>';
+      for(const id of ORDER){
+        const A=AGENTS[id], pl=res.agents[id];
+        h+='<details class="planbox"><summary>'+A.av+' '+esc(A.short)
+          +(pl.items.length?' — '+pl.items.length+'レース '+pl.nBets+'点 投資'+yen(pl.inv)+' ／ 想定払戻 約'+yen(pl.exp):' — 本日は見送り(基準該当なし)')+'</summary>';
+        if(pl.items.length){
+          pl.items.forEach(it=>{
+            h+='<div class="pitem"><b>'+esc(it.title)+'</b> <span class="muted">発走 '+esc(it.time)+'</span>'
+              +'<table class="bets">'+it.bets.map(b=>'<tr><td class="tt">'+esc(b.t)+'</td><td>'+esc(b.label)+'</td><td>'+yen(b.stake)+'</td></tr>').join("")+'</table></div>';
+          });
+          h+='<div class="muted" style="margin:2px 0 10px;">💰 想定払戻: 約'+yen(pl.exp)+'(どの1点が的中でも)※推定オッズによる概算</div>';
+        }else{
+          h+='<div class="muted" style="margin:4px 0 10px;">'+esc(AGENTS[id].q.norm[0])+'</div>';
+        }
+        h+='</details>';
+      }
+      h+='<div class="muted" style="margin-top:8px;">※作戦書は閲覧用で成績には反映されません。精算はレース詳細を開いた分のみ答え合わせされます。</div>';
+    }
+  }
+  h+='</div>';
+  return h;
 }
 
 function renderLive(){
@@ -1295,9 +1677,12 @@ function renderLive(){
 }
 
 function renderLiveList(){
+  const pn=(S.live_pending||[]).length;
   let h='<div class="ribbon">🔴 LIVE — これから行われるレース</div><div class="card fade">'
-    +'<div class="muted">未来レースの出馬表とAI予想。結果発表・指名・精算はありません。</div>'
+    +'<div class="muted">未来レースの出馬表とAI予想。レース詳細を開くと予想が記録され、結果確定後に自動で答え合わせ(成績反映)されます。</div>'
+    +'<div class="muted" style="margin-top:6px;">🔎 答え合わせ: 未確定 '+pn+'レース</div>'
     +'<button class="btn ghost" onclick="loadLive()">🔄 更新</button></div>';
+  h+=renderPlanCard();
   if(!L.loaded){
     h+='<div class="card"><div class="muted" style="padding:6px 0;">「🔄 更新」をタップして出馬表を取得してください。</div></div>';
   }else if(!L.races.length){
@@ -1352,12 +1737,23 @@ function renderLiveDetail(){
       +(crank(x)===999?"—":crank(x))+'</td><td>'+(ab(x)||"—")+'</td></tr>').join("")
     +'</table></div></details></div>';
 
-  if(!race.isJRA){
-    h+='<div class="livebanner">⚠️ 地方競馬: 指数・グリッドは中央データ学習のため参考値</div>';
+  if(raceCat(m.place)==="other"){
+    h+='<div class="livebanner">⚠️ 南関以外の地方: 指数・グリッドは参考値</div>';
   }
+
+  const pend=(S.live_pending||[]).find(x=>x.race_id===race.race_id);
+  const doneLive=(S.live_done||[]).includes(race.race_id);
+  if(doneLive){
+    h+='<div class="livebanner">✅ このレースは答え合わせ済み(成績タブに反映済み)</div>';
+  }else if(pend){
+    h+='<div class="livebanner">📝 予想を記録しました。結果確定後(発走30分後〜)に自動で答え合わせされます。</div>'
+      +'<div class="muted" style="margin:2px 2px 10px;">▼ 勝負する予想家を1人タップして指名(任意・答え合わせ時に眼力へ反映)</div>';
+  }
+  const canPick=!!pend&&!doneLive;
 
   for(const id of ORDER){
     const A=AGENTS[id], p=race.preds[id], mo=mood(id);
+    const picked=race.pick===id;
     const nameOf=n=>{const x=race.horses.find(y=>y.horse_no===n);return n+" "+esc(x?x.horse_name:"?");};
     let body;
     if(p.skip){
@@ -1367,15 +1763,18 @@ function renderLiveDetail(){
       const total=p.bets.reduce((s,b)=>s+b.stake,0);
       body='<div class="reasons">'+p.reasons.map(r=>'<span class="chip acc">'+esc(r)+'</span>').join("")+'</div>'
         +'<table class="bets">'+p.bets.map(b=>'<tr><td class="tt">'+b.t+'</td><td>'+b.h.map(nameOf).join(" − ")+'</td><td>'+yen(b.stake)+'</td></tr>').join("")+'</table>'
-        +'<div class="total"><span>投資合計 '+yen(total)+'</span><span>点数 '+p.bets.length+'点</span></div>';
+        +'<div class="total"><span>投資合計 '+yen(total)+'</span><span>点数 '+p.bets.length+'点</span></div>'
+        +(p.expPay?'<div class="muted" style="margin-top:3px;">💰 想定払戻: 約'+yen(p.expPay)+'(どれが的中でも・配当均等配分)</div>':"");
     }
-    h+='<div class="pred" style="cursor:default;"><div class="hd"><div class="avatar">'+A.av+'<span class="mood">'+MOOD_ICON[mo]+'</span></div>'
+    h+='<div class="pred '+(picked?"picked":"")+'" style="'+(canPick?"":"cursor:default;")+'"'
+      +(canPick?' onclick="pickLiveAgent(\''+id+'\')"':"")+'>'
+      +'<div class="hd"><div class="avatar">'+A.av+'<span class="mood">'+moodFaceHTML(mo)+'</span></div>'
       +'<div><div class="nm">'+A.name+'</div><div class="muted">'+A.role+'</div></div>'
       +'<span class="conf '+p.conf+'">'+(p.skip?"見送り":(id==="shizuka"?"検証済":"自信 "+p.conf))+'</span></div>'
-      +body+'</div>';
+      +body+'<div class="pickmark">★ この予想で勝負中(答え合わせ待ち)</div></div>';
   }
 
-  h+='<div class="muted" style="margin:8px 2px 12px;">結果は開催後に確定します</div>';
+  h+='<div class="muted" style="margin:8px 2px 12px;">結果は開催後に確定し、自動で答え合わせされます</div>';
   h+='<div class="notice">LIVEの予想は情報提供であり購入の推奨ではありません。実際の馬券購入は行いません。</div>';
   return h;
 }
@@ -1387,7 +1786,12 @@ document.querySelectorAll("nav button").forEach(b=>{
     b.classList.add("on");
     document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
     $("#scr-"+b.dataset.s).classList.add("active");
-    if(b.dataset.s==="live"&&!L.loaded&&!L.busy) window.loadLive();
+    if(b.dataset.s==="live"){
+      if(!L.loaded&&!L.busy) window.loadLive();
+      window.checkLivePending(); /* v4: LIVEタブ表示時に答え合わせ */
+    }
+    if(b.dataset.s==="office") renderOffice(); /* v4: 未確定カウント等を最新化 */
+    if(b.dataset.s==="stats") renderStats();
     window.scrollTo(0,0);
   });
 });
@@ -1398,6 +1802,7 @@ loadGrid(); // EIDOS経験グリッド取得(24hキャッシュ・失敗時は�
 if(muted) $("#mutebtn").textContent="🔇";
 $("#scr-office").classList.add("active");
 renderAll();
+window.checkLivePending(); /* v4: 起動時にLIVE答え合わせ */
 </script>
 </body>
 </html>
